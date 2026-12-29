@@ -1,0 +1,889 @@
+import { formatIntToNDigits } from "@ares/data-numbers";
+import moment from 'moment-timezone';
+
+export function parse(date, format=undefined, timezone=undefined) {
+    if(!date) {return null;}
+    if(date instanceof Date) {return date;}
+    if(typeof date === 'string'){
+        return timezone? moment(date, format) : moment.tz(date, format, timezone);
+    }
+}
+
+export function formatDateOrTime(date, format, fromFormat=undefined) {
+    return moment(parse(date,fromFormat))?.format(format);
+}
+
+export function changeTimeZone(date, fromTimeZone, toTimeZone='UTC', fromFormat=undefined, toFormat=undefined)
+{
+    let newMoment =  parse(date,fromFormat,fromTimeZone);
+    newMoment = newMoment.tz(toTimeZone);
+    if(!toFormat) {return newMoment.format(toFormat);} 
+    return newMoment;
+}
+
+export function sumSeconds(date, seconds, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(seconds, 'seconds');
+}
+export function sumMilliseconds(date, milliseconds, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(milliseconds, 'milliseconds');
+}
+
+export function sumMinutes(date, minutes, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(minutes, 'minutes');
+}
+
+export function sumHours(date, hours, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(hours, 'hours');
+}
+
+export function sumDays(date, days, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(days, 'days');
+}
+
+export function sumMonths(date, months, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(months, 'months');
+}
+
+export function sumYears(date, years, fromFormat=undefined) {
+    const newMoment = moment(parse(date,fromFormat));
+    return newMoment?.add(years, 'years');
+}
+
+
+/**
+ *
+ * @returns {Date}
+ * returns the current date
+ *
+ */
+export function now() {
+  return new Date();
+}
+
+/**
+ *
+ * @returns {Date}
+ * returns yesterday's date
+ *
+ *
+ */
+export function yesterday() {
+  const this_from = new Date();
+  return someDaysFrom(this_from, -1);
+}
+
+/**
+ *
+ * @returns {Date}
+ * returns yesterday's date
+ *
+ *
+ */
+export function tomorrow() {
+  const this_from = new Date();
+  return someDaysFrom(this_from, +1);
+}
+
+/**
+ * @param {number} years - number of years to sum
+ * @param {Date} this_from - start date
+ * @returns {Date}
+ * returns a date some years before or after
+ *
+  *
+ */
+
+export function someYearsFrom(years, this_from = null) {
+  if (!this_from) {
+    this_from = now();
+  }
+  return new Date(
+    this_from.getFullYear() + years,
+    this_from.getMonth(),
+    this_from.getDate(),
+  );
+}
+
+/**
+ *
+ * @param {number} months - number of months to sum
+ * @param {Date} this_from
+ * @returns
+ *
+ * returns a date some months before or after
+  *
+ */
+export function someMonthsFrom(months, this_from = null) {
+  if (!this_from) {
+    this_from = now();
+  }
+  return new Date(
+    this_from.getFullYear(),
+    this_from.getMonth() + months,
+    this_from.getDate(),
+  );
+}
+/**
+ * @param {number} days - the number of days to add to the date
+ * @param {Date} this_from - the date to start from (default is current date if not provided)
+ * @return {Date} the date that is some days from the specified date
+ *
+ * returns a date some days before or after
+  */
+export function someDaysFrom(this_from = null, days ) {
+  if (!this_from) {
+    this_from = now();
+  }
+  return new Date(
+    this_from.getFullYear(),
+    this_from.getMonth(),
+    this_from.getDate() + days,
+  );
+}
+/**
+ * @param {number} hours - The number of hours to add to the given date or the current date.
+ * @param {Date|null} [this_from=null] - The date from which to calculate the new date. If not provided, the current date is used.
+ * @return {Date} - The new Date object that is the specified number of hours from the given date or the current date.
+ *
+ * returns a date some hours before or after
+  */
+export function someHoursFrom(hours, this_from = null) {
+  if (!this_from) {
+    this_from = now();
+  }
+  return new Date(
+    this_from.getFullYear(),
+    this_from.getMonth(),
+    this_from.getDate(),
+    this_from.getHours() + hours,
+  );
+}
+
+/**
+ *
+ * @param {number} minutes - the number of minutes to add to the given time
+ * @param {Date} this_from - the starting time (default is the current time)
+ * @return {Date} a new Date object representing the time after adding the specified minutes
+ *
+ * returns a date some minutes before or after
+  */
+export function someMinutesFrom(minutes, this_from = null) {
+  if (!this_from) {
+    this_from = now();
+  }
+  return new Date(
+    this_from.getFullYear(),
+    this_from.getMonth(),
+    this_from.getDate(),
+    this_from.getHours(),
+    this_from.getMinutes() + minutes,
+  );
+}
+/**
+ *
+ * @param {number} seconds - The number of seconds to add to the date.
+ * @param {Date} this_from - The date to start from. Defaults to the current date and time if not provided.
+ * @return {Date} A new Date object that is the specified number of seconds from the given date.
+ *
+ *
+ * returns a date some seconds before or after
+ *
+  */
+export function someSecondsFrom(seconds, this_from = null) {
+  if (!this_from) {
+    this_from = now();
+  }
+  return new Date(
+    this_from.getFullYear(),
+    this_from.getMonth(),
+    this_from.getDate(),
+    this_from.getHours(),
+    this_from.getMinutes(),
+    this_from.getSeconds() + seconds,
+  );
+}
+
+/**
+ *
+ * @param {*} this_date
+ * @returns {array}
+ *
+ * returns the first and last day of the month
+ *
+  *
+ */
+export function getFirstAndLastDayOfMonth(this_date) {
+  const currentDate = this_date ?? now();
+  currentDate.setMonth(currentDate.getMonth() - 1);
+  currentDate.setDate(1);
+
+  const firstDay = this_date ?? new Date(currentDate);
+  currentDate.setMonth(currentDate.getMonth() + 2);
+  currentDate.setDate(0);
+  const lastDay = new Date(currentDate);
+  return {
+    firstDay,
+    lastDay,
+  };
+}
+
+/**
+ *
+ * @param {*} this_date
+ * @param {string} countryCode
+ * @returns {array}
+ *
+ * returns the name of the holiday
+ *
+  *
+ */
+export function getHolidayName(this_date, countryCode) {
+  if (typeof this_date === "string") {
+    this_date = new Date(this_date);
+  }
+  countryCode = countryCode.toUpperCase();
+  let ret = null;
+  for (const k in holidaysCatalog[countryCode]) {
+    if (
+      `${holidaysCatalog[countryCode][k](getYear(this_date))}` ===
+      `${setZeroTimeToDate(this_date)}`
+    ) {
+      ret = k;
+      break;
+    }
+  }
+  return ret;
+}
+
+/**
+ *
+ * @param {Date} this_date - The Date object to modify
+ * @return {Date} The modified Date object with time set to midnight
+ *
+ * returns a date with time set to midnight
+ *
+  */
+export function setZeroTimeToDate(this_date) {
+  this_date = this_date ?? now();
+  if (!(this_date instanceof Date)) {
+    throw new Error("expectedDateParameter");
+  }
+  this_date.setHours(0);
+  this_date.setMinutes(0);
+  this_date.setSeconds(0);
+  this_date.setMilliseconds(0);
+
+  return this_date;
+}
+/**
+ *
+ * @param {*} this_stringTime
+ * @returns {number}
+ *
+ * convert time HH:mm formatted to minutes
+ *
+  *
+ */
+export function convertTimeToMinutes(this_stringTime) {
+  if (!/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(this_stringTime)) {
+    throw new Error("invalidTimeFormat");
+  }
+
+  const parts = this_stringTime.split(":");
+  const hours = parseInt(parts[0], 10);
+  const minutes = parseInt(parts[1], 10);
+
+  return hours * 60 + minutes;
+}
+
+/**
+ * @param {string} min - the minimum time value
+ * @param {string} max - the maximum time value
+ * @param {number} minutesStep - the step size in minutes
+ * @param {function} callback - the callback function to be called for each time value
+ *
+ *
+ * Generate a sequence of time within the specified range.
+ *
+ */
+export function forTimeSequence(min, max, minutesStep, callback) {
+  if (min >= max || minutesStep <= 0) {
+    throw new Error("invalidInputParametersForTimeSequence");
+  }
+  let current = convertTimeToMinutes(min);
+  const maxInt = convertTimeToMinutes(max);
+  while (current <= maxInt) {
+    if (callback) {
+      callback(convertMinutesToTime(current), current);
+    }
+    current += minutesStep;
+  }
+}
+
+/**
+ * Generate a sequence of time within the specified range.
+ *
+ *
+ * @param {number} min - the minimum time value
+ * @param {number} max - the maximum time value
+ * @param {number} minutesStep - the step size in minutes
+ * @return {Array} an array of time values
+ */
+export function getTimeSequence(min, max, minutesStep) {
+  const arr = [];
+  forTimeSequence(min, max, minutesStep, (time) => {
+    arr.push(time);
+  });
+  return arr;
+}
+/**
+ *
+ *
+ * @param {number} minutes - the number of minutes to convert
+ * @return {string} the time in the format HH:MM
+ *
+ * returns the time in the format HH:MM
+ *
+ */
+export function convertMinutesToTime(minutes) {
+  if (isNaN(minutes) || minutes < 0) {
+    throw new Error("invalidInputNonNegativeIntegerExpected");
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  return formatTime(hours, remainingMinutes);
+}
+
+/**
+ *
+ * @param {number} hours - the hours to format
+ * @param {number} minutes - the minutes to format
+ * @return {string} the formatted time string
+ *
+ *
+ * returns the formatted time string
+ *
+ *
+ */
+export function formatTime(hours, minutes) {
+  return `${formatIntToNDigits(hours, 2)}:${formatIntToNDigits(minutes, 2)}`;
+}
+
+/**
+ * returns the current year
+ * @return {number}
+ */
+export function getCurrentYear() {
+  return getYear(now());
+}
+
+/**
+ *
+ * @returns {number}
+ *
+ * returns the current month
+ */
+export function getCurrentMonth() {
+  return getMonth(now());
+}
+
+/**
+ * @returns {number}
+ * returns the current day
+ */
+export function getCurrentDay() {
+  return getDay(now());
+}
+
+/**
+ *
+ * @param {Date} date
+ * @returns {number}
+ *
+ * returns the year
+ */
+export function getYear(date) {
+  const ret = date.getFullYear();
+  return ret;
+}
+
+/**
+ *
+ * @param {Date} date
+ * @returns {number}
+ *
+ * returns the month
+ *
+ */
+export function getMonth(date) {
+  const ret = date.getMonth() + 1;
+  return ret;
+}
+
+/**
+ * @param {Date} date
+ * @returns {number}
+ *
+ * returns the day
+ *
+ */
+export function getDay(date) {
+  const ret = date.getDate();
+  return ret;
+}
+
+/**
+ *
+ * @param {Date} this_date
+ * @returns {string}
+ *
+ * returns the day name
+ *
+  */
+export function getDayName(this_date, language) {
+  const localeBrowser = language;
+  const options = { weekday: "short" };
+  const formatter = new Intl.DateTimeFormat(localeBrowser, options);
+  return formatter.formatToParts(this_date)[0].value;
+}
+
+/**
+ *
+ * @param {number} year
+ * @returns {Date}
+ *
+ * calculate easter
+ *
+ */
+export function calculateEaster(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+
+  return new Date(year, month - 1, day);
+}
+
+/**
+ *
+ * @param {string} this_timeString
+ * @returns
+ */
+export function transformTo59Minutes(this_timeString) {
+  const timeComponents = this_timeString.split(":");
+
+  if (
+    timeComponents.length === 2 &&
+    !isNaN(timeComponents[0]) &&
+    !isNaN(timeComponents[1])
+  ) {
+    const hour = timeComponents[0];
+    return `${hour}:59`;
+  } else {
+    return this_timeString;
+  }
+}
+
+/**
+ *
+ * catalog of holidays
+ *
+ */
+export const holidaysCatalog = [
+  {
+    name: [
+      { language: "it", value: "Capodanno (S.Silvestro)" },
+      { language: "es", value: "San Silvestre" },
+      { language: "pt", value: "Santa Silvestre" },
+      { language: "en", value: "New Year's Day" },
+      { language: "de", value: "Neujahr" },
+      { language: "fr", value: "Nouvel an" },
+      { language: "ja", value: "元日" },
+      { language: "zh", value: "元日" },
+      { language: "ru", value: "Новый Год" },
+    ],
+    getter(year) {
+      return new Date(year, 0, 1);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Epifania" },
+      { language: "es", value: "Epifania" },
+      { language: "pt", value: "Epifania" },
+      { language: "de", value: "Epifania" },
+      { language: "en", value: "Epiphany" },
+      { language: "fr", value: "Epifanie" },
+      { language: "ja", value: "成人の日" },
+      { language: "zh", value: "成人节" },
+      { language: "ru", value: "Рождество Христово" },
+    ],
+    getter(year) {
+      return new Date(year, 0, 6);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Pasqua" },
+      { language: "es", value: "Pasqua" },
+      { language: "pt", value: "Pasqua" },
+      { language: "de", value: "Pasqua" },
+      { language: "en", value: "Easter" },
+      { language: "fr", value: "Paques" },
+      { language: "ja", value: "春分の日" },
+      { language: "zh", value: "春节" },
+      { language: "ru", value: "Рождество Христово" },
+    ],
+    getter(year) {
+      return calculateEaster(year);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Pasquetta (Lunedì dell'angelo)" },
+      { language: "es", value: "Lunes de Pascua" },
+      { language: "pt", value: "Lunes de Pascua" },
+      { language: "de", value: "Ostermontag" },
+      { language: "en", value: "Easter Monday" },
+      { language: "fr", value: "Lundi de Paques" },
+      { language: "ja", value: "復活月曜日" },
+      { language: "zh", value: "复活节星期一" },
+      { language: "ru", value: "Рождество Христово" },
+    ],
+    getter(year) {
+      return someDaysFrom(calculateEaster(year), +1);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      {
+        language: "it",
+        value: "Liberazione (dello stato Italiano dal Nazi-Fascismo)",
+      },
+      { language: "es", value: "Liberación" },
+      { language: "pt", value: "Liberação" },
+      { language: "en", value: "Liberation Day" },
+      { language: "de", value: "Liberationstag" },
+      { language: "fr", value: "Jour de la libération" },
+      { language: "ja", value: "天皇誕生日" },
+      { language: "zh", value: "天主教诞生纪念日" },
+      { language: "ru", value: "День свободы" },
+    ],
+    getter(year) {
+      return new Date(year, 3, 25);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Festa dei lavoratori" },
+      { language: "es", value: "Festividad de los trabajadores" },
+      { language: "pt", value: "Festa dos Trabalhadores" },
+      { language: "en", value: "Workers' Day" },
+      { language: "de", value: "Tag der Arbeit" },
+      { language: "fr", value: "Jour du travailleur" },
+      { language: "ja", value: "労働の日" },
+      { language: "zh", value: "劳动节" },
+      { language: "ru", value: "День рабочей силы" },
+    ],
+    getter(year) {
+      return new Date(year, 4, 1);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Festa della Repubblica" },
+      { language: "es", value: "Festividad de la República" },
+      { language: "pt", value: "Festa da República" },
+      { language: "en", value: "Republic Day" },
+      { language: "de", value: "Republikationstag" },
+      { language: "fr", value: "Jour de la Republique" },
+      { language: "ja", value: "元日" },
+      { language: "zh", value: "元旦" },
+      { language: "ru", value: "День Республики" },
+    ],
+    getter(year) {
+      return new Date(year, 5, 2);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Assunzione di Maria" },
+      { language: "es", value: "Día de la Madre" },
+      { language: "pt", value: "Assunção de Maria" },
+      { language: "en", value: "Maria's Birthday" },
+      { language: "de", value: "Maria-Himmelfahrtstag" },
+      { language: "fr", value: "Jour de Mariage" },
+      { language: "ja", value: "マリーの誕生日" },
+      { language: "zh", value: "圣诞节" },
+      { language: "ru", value: "День Марии" },
+    ],
+    getter(year) {
+      return new Date(year, 7, 15);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Tutti i Santi" },
+      { language: "es", value: "Todos los Santos" },
+      { language: "pt", value: "Todos os Santos" },
+      { language: "en", value: "All Saints' Day" },
+      { language: "de", value: "Allerheiligen" },
+      { language: "fr", value: "Jour des YYS" },
+      { language: "ja", value: "みどりの日" },
+      { language: "zh", value: "母亲节" },
+      { language: "ru", value: "День всех сил" },
+    ],
+    getter(year) {
+      return new Date(year, 10, 1);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Immacolata Concezione" },
+      { language: "es", value: "Immaculada Concepción" },
+      { language: "pt", value: "Imaculada Conceição" },
+      { language: "en", value: "Immaculate Conception" },
+      { language: "de", value: "Maria Empfaenger" },
+      { language: "fr", value: "Jour de l'Immaculee" },
+      { language: "ja", value: "皇太子明仁親王の誕生日" },
+      { language: "zh", value: "即位纪念日" },
+      { language: "ru", value: "День Иммакулата" },
+    ],
+    getter(year) {
+      return new Date(year, 11, 8);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Natale" },
+      { language: "es", value: "Nacimiento" },
+      { language: "pt", value: "Natal" },
+      { language: "en", value: "Christmas Day" },
+      { language: "de", value: "Weihnachten" },
+      { language: "fr", value: "Noël" },
+      { language: "ja", value: "クリスマス" },
+      { language: "zh", value: "圣诞节" },
+      { language: "ru", value: "День Рождения" },
+    ],
+    getter(year) {
+      return new Date(year, 11, 25);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Santo Stefano" },
+      { language: "es", value: "Santo Stefano" },
+      { language: "pt", value: "Santo Stefano" },
+      { language: "en", value: "Santo Stefano" },
+      { language: "de", value: "Santo Stefano" },
+      { language: "fr", value: "Santo Stefano" },
+      { language: "ja", value: "サンドステファーノ" },
+      { language: "zh", value: "圣诞节" },
+      { language: "ru", value: "День Санто Стефано" },
+    ],
+    getter(year) {
+      return new Date(year, 11, 26);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+
+  {
+    name: [
+      { language: "it", value: "Festa della donna" },
+      { language: "es", value: "Fiesta de la mujer" },
+      { language: "pt", value: "Festa da Mulher" },
+      { language: "en", value: "Women's Day" },
+      { language: "de", value: "Women's Day" },
+      { language: "fr", value: "Fête de la femme" },
+      { language: "ja", value: "女の日" },
+      { language: "zh", value: "情人节" },
+      { language: "ru", value: "День женщин" },
+    ],
+    getter(year) {
+      return new Date(year, 2, 8); // 8 marzo
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Festa del papà (S. Giuseppe)" },
+      { language: "es", value: "Día del Padre" },
+      { language: "pt", value: "Festa do Padrão" },
+      { language: "en", value: "Father's Day" },
+      { language: "de", value: "Father's Day" },
+      { language: "fr", value: "Fête du père" },
+      { language: "ja", value: "お父さんの日" },
+      { language: "zh", value: "父亲节" },
+      { language: "ru", value: "День отца" },
+    ],
+    getter(year) {
+      return new Date(year, 2, 19);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "Festa della mamma" },
+      { language: "es", value: "Fiesta de la madre" },
+      { language: "pt", value: "Festa da Madrinha" },
+      { language: "en", value: "Mother's Day" },
+      { language: "de", value: "Mother's Day" },
+      { language: "fr", value: "Fête de la mère" },
+      { language: "ja", value: "お母さんの日" },
+      { language: "zh", value: "母亲节" },
+      { language: "ru", value: "День матери" },
+    ],
+    getter(year) {
+      return calculateNthSundayOfMonth(2, year, 4); // 4 rappresenta maggio
+    },
+    isNationalHolidayIn: ["it"],
+  },
+  {
+    name: [
+      { language: "it", value: "San Valentino" },
+      { language: "es", value: "San Valentiño" },
+      { language: "pt", value: "San Valentino" },
+      { language: "en", value: "San Valentino" },
+      { language: "de", value: "San Valentino" },
+      { language: "fr", value: "San Valentino" },
+      { language: "ja", value: "サンバレンティーノ" },
+      { language: "zh", value: "圣诞节" },
+      { language: "ru", value: "День Санто Вентино" },
+    ],
+
+    getter(year) {
+      return new Date(year, 1, 14);
+    },
+    isNationalHolidayIn: ["it"],
+  },
+];
+
+/**
+ * @param {number} n - The ordinal number of the Sunday in the month (1 for the first Sunday, 2 for the second, etc.).
+ * @param {number} year - The year in which the Sunday is to be calculated.
+ * @param {number} month - The month in which the Sunday is to be calculated (0 for January, 1 for February, etc.).
+ * @return {Date} - The date object representing the nth Sunday of the month in the given year.
+ *
+ *
+ * Returns the date object of the nth Sunday of the month in the given year.
+ */
+export function calculateNthSundayOfMonth(n, year, month) {
+  const firstDayOfMonth = getFirstAndLastDayOfMonth(year, month)[0];
+  const firstSunday =
+    firstDayOfMonth.getDate() + (7 - firstDayOfMonth.getDay());
+  return new Date(year, month, firstSunday + (n - 1) * 7);
+}
+
+function toDate(value) {
+  if (value instanceof Date) {return value;}
+  if (value === null || value === undefined) {return null;}
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function toMidnight(date) {
+  if (!(date instanceof Date)) {return date;}
+  return setZeroTimeToDate(new Date(date));
+}
+
+export function isInFuture(date, ref) {
+  const d = toDate(date);
+  if (!d) {return false;}
+  const r = toDate(ref) ?? now();
+  return d.getTime() > r.getTime();
+}
+
+export function durationNights(checkIn, checkOut) {
+  const ci = toDate(checkIn);
+  const co = toDate(checkOut);
+  if (!ci || !co) {return 0;}
+  const ci0 = toMidnight(ci).getTime();
+  const co0 = toMidnight(co).getTime();
+  if (co0 <= ci0) {return 0;}
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+  return Math.round((co0 - ci0) / MS_PER_DAY);
+}
+
+export function rangesOverlap(aStart, aEnd, bStart, bEnd) {
+  const as = toDate(aStart);
+  const ae = toDate(aEnd);
+  const bs = toDate(bStart);
+  const be = toDate(bEnd);
+  if (!as || !ae || !bs || !be) {return false;}
+  const as0 = toMidnight(as).getTime();
+  const ae0 = toMidnight(ae).getTime();
+  const bs0 = toMidnight(bs).getTime();
+  const be0 = toMidnight(be).getTime();
+  if (ae0 <= as0 || be0 <= bs0) {return false;}
+  return as0 < be0 && bs0 < ae0;
+}
+
+export function expandRecurrences({ startDate, endDate, recurrence, untilDate }) {
+  const results = [];
+  const sd = toDate(startDate);
+  const ed = toDate(endDate);
+  const until = toDate(untilDate);
+  if (!sd || !ed) {return results;}
+  if (!(until instanceof Date)) {
+    results.push({ startDate: new Date(sd), endDate: new Date(ed) });
+    return results;
+  }
+  const spanDays = durationNights(sd, ed);
+  const mode = String(recurrence || "none").toLowerCase();
+  const addStep = (baseDate, step) => {
+    const d = new Date(baseDate);
+    if (mode === "daily") {d.setDate(d.getDate() + step);}
+    else if (mode === "weekly") {d.setDate(d.getDate() + 7 * step);}
+    else if (mode === "monthly") {d.setMonth(d.getMonth() + step);}
+    return d;
+  };
+  let i = 0;
+  const until0 = toMidnight(until).getTime();
+  while (true) {
+    const curStart = addStep(sd, i);
+    if (toMidnight(curStart).getTime() > until0) {break;}
+    const curEnd = new Date(curStart);
+    curEnd.setDate(curEnd.getDate() + spanDays);
+    results.push({ startDate: curStart, endDate: curEnd });
+    if (mode === "none") {break;}
+    i += 1;
+    if (i > 2000) {break;}
+  }
+  return results;
+}
+
+export const BookingDateUtils = Object.freeze({
+  isInFuture,
+  durationNights,
+  rangesOverlap,
+  expandRecurrences,
+});
