@@ -1,6 +1,7 @@
 import { formatIntToNDigits } from "@ares/data-numbers";
 import moment from 'moment-timezone';
 
+// eslint-disable-next-line consistent-return
 export function parse(date, format=undefined, timezone=undefined) {
     if(!date) {return null;}
     if(date instanceof Date) {return date;}

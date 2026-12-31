@@ -36,14 +36,14 @@ function isFiniteNumber(value) {
  * Verifica che una proprieta appartenga direttamente all oggetto.
  */
 function hasOwn(object, key) {
-    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+    return object !== null && object !== undefined && Object.prototype.hasOwnProperty.call(object, key);
 }
 
 /**
  * Normalizza un input nullo, singolo o multiplo in un array.
  */
 function ensureArray(value) {
-    if (value == null) {return [];}
+    if (value === null || value === undefined) {return [];}
     return Array.isArray(value) ? value : [value];
 }
 
@@ -175,11 +175,12 @@ function parseColonDuration(value) {
         throw new TypeError(`Invalid colon duration "${value}"`);
     }
 
-    let hours = 0;
-    let minutes = 0;
-    let seconds = 0;
+    let hours;
+    let minutes;
+    let seconds;
 
     if (parts.length === 2) {
+        hours = 0;
         minutes = parsedParts[0];
         seconds = parsedParts[1];
     } else {
@@ -239,39 +240,27 @@ export function formatClockTime(value, options = {}) {
 }
 
 /**
- * Converte durate numeriche o testuali in millisecondi.
+ * Converte una durata in formato ISO (es. PT1H30M) in millisecondi.
  */
-export function parseDuration(value, options = {}) {
-    if (isFiniteNumber(value)) {return normalizeNumericValue(value, options);}
-    if (value == null) {return 0;}
-    if (value instanceof Date) {return value.getTime();}
-
-    const text = String(value).trim();
-    if (!text) {return 0;}
-
-    if (/^[+-]?\d+(?:\.\d+)?$/.test(text)) {
-        return normalizeNumericValue(Number(text), options);
+function parseIsoDuration(text) {
+    const isoMatch = /^([+-])?P(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)$/i.exec(text);
+    if (!isoMatch) {
+        throw new TypeError(`Unsupported ISO duration "${text}"`);
     }
 
-    if (/^P/i.test(text)) {
-        const isoMatch = /^([+-])?P(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)$/i.exec(text);
-        if (!isoMatch) {
-            throw new TypeError(`Unsupported ISO duration "${value}"`);
-        }
+    const sign = isoMatch[1] === "-" ? -1 : 1;
+    const hours = Number(isoMatch[2] ?? 0);
+    const minutes = Number(isoMatch[3] ?? 0);
+    const seconds = Number(isoMatch[4] ?? 0);
+    return sign * Math.round((((hours * 60) + minutes) * 60 + seconds) * 1000);
+}
 
-        const sign = isoMatch[1] === "-" ? -1 : 1;
-        const hours = Number(isoMatch[2] ?? 0);
-        const minutes = Number(isoMatch[3] ?? 0);
-        const seconds = Number(isoMatch[4] ?? 0);
-        return sign * Math.round((((hours * 60) + minutes) * 60 + seconds) * 1000);
-    }
-
-    if (text.includes(":")) {
-        return parseColonDuration(text);
-    }
-
+/**
+ * Converte una durata testuale (es. 1h 30m) in millisecondi.
+ */
+function parseTextDuration(text) {
     const regex = /([+-]?\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec|seconds?|m|min|minutes?|h|hr|hours?|d|days?)/gi;
-    let match = null;
+    let match;
     let total = 0;
     let found = false;
     while ((match = regex.exec(text)) !== null) {
@@ -283,7 +272,48 @@ export function parseDuration(value, options = {}) {
         return Math.round(total);
     }
 
-    throw new TypeError(`Unsupported duration "${value}"`);
+    throw new TypeError(`Unsupported duration "${text}"`);
+}
+
+/**
+ * Converte durate numeriche o testuali in millisecondi.
+ */
+export function parseDuration(value, options = {}) {
+    if (isFiniteNumber(value)) {return normalizeNumericValue(value, options);}
+    if (value === null || value === undefined) {return 0;}
+    if (value instanceof Date) {return value.getTime();}
+
+    const text = String(value).trim();
+    if (!text) {return 0;}
+
+    if (/^[+-]?\d+(?:\.\d+)?$/.test(text)) {
+        return normalizeNumericValue(Number(text), options);
+    }
+
+    if (/^P/i.test(text)) {
+        return parseIsoDuration(text);
+    }
+
+    if (text.includes(":")) {
+        return parseColonDuration(text);
+    }
+
+    return parseTextDuration(text);
+}
+
+function formatLongDuration(absoluteMs, sign) {
+    const days = Math.floor(absoluteMs / 86400000);
+    const hours = Math.floor((absoluteMs % 86400000) / 3600000);
+    const minutes = Math.floor((absoluteMs % 3600000) / 60000);
+    const seconds = Math.floor((absoluteMs % 60000) / 1000);
+    const milliseconds = absoluteMs % 1000;
+    const parts = [];
+    if (days) {parts.push(`${days}d`);}
+    if (hours) {parts.push(`${hours}h`);}
+    if (minutes) {parts.push(`${minutes}m`);}
+    if (seconds) {parts.push(`${seconds}s`);}
+    if (milliseconds || parts.length === 0) {parts.push(`${milliseconds}ms`);}
+    return `${sign}${parts.join(" ")}`;
 }
 
 /**
@@ -296,18 +326,7 @@ export function formatDuration(value, options = {}) {
     const style = options.style ?? "clock";
 
     if (style === "long") {
-        const days = Math.floor(absoluteMs / 86400000);
-        const hours = Math.floor((absoluteMs % 86400000) / 3600000);
-        const minutes = Math.floor((absoluteMs % 3600000) / 60000);
-        const seconds = Math.floor((absoluteMs % 60000) / 1000);
-        const milliseconds = absoluteMs % 1000;
-        const parts = [];
-        if (days) {parts.push(`${days}d`);}
-        if (hours) {parts.push(`${hours}h`);}
-        if (minutes) {parts.push(`${minutes}m`);}
-        if (seconds) {parts.push(`${seconds}s`);}
-        if (milliseconds || parts.length === 0) {parts.push(`${milliseconds}ms`);}
-        return `${sign}${parts.join(" ")}`;
+        return formatLongDuration(absoluteMs, sign);
     }
 
     return formatClockTime(absoluteMs, {
@@ -457,24 +476,31 @@ export function snapToFrame(value, fps = 25, rounding = "round") {
 }
 
 /**
+ * Analizza una stringa come valore temporale normalizzato.
+ */
+function parseStringTimeValue(value, options) {
+    const trimmed = value.trim();
+    if (!trimmed) {return 0;}
+    if (looksLikeIsoDate(trimmed)) {
+        const parsedDate = Date.parse(trimmed);
+        if (!Number.isNaN(parsedDate)) {return parsedDate;}
+    }
+    if (options.format === "smpte" || /^\d{2,3}:\d{2}:\d{2}:\d{2}$/.test(trimmed)) {
+        return parseSmpteTimecode(trimmed, options.fps ?? 25);
+    }
+    return parseDuration(trimmed, options);
+}
+
+/**
  * Normalizza un valore temporale eterogeneo in millisecondi.
  */
 export function normalizeTimeValue(value, options = {}) {
-    if (value == null) {return 0;}
+    if (value === null || value === undefined) {return 0;}
     if (isFiniteNumber(value)) {return normalizeNumericValue(value, options);}
     if (value instanceof Date) {return value.getTime();}
 
     if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) {return 0;}
-        if (looksLikeIsoDate(trimmed)) {
-            const parsedDate = Date.parse(trimmed);
-            if (!Number.isNaN(parsedDate)) {return parsedDate;}
-        }
-        if (options.format === "smpte" || /^\d{2,3}:\d{2}:\d{2}:\d{2}$/.test(trimmed)) {
-            return parseSmpteTimecode(trimmed, options.fps ?? 25);
-        }
-        return parseDuration(trimmed, options);
+        return parseStringTimeValue(value, options);
     }
 
     throw new TypeError(`Unsupported time value "${value}"`);
@@ -523,7 +549,7 @@ function resolveTrack(item, options = {}) {
  * Ricava il tempo di riferimento principale usato per confronti e ordinamenti.
  */
 function getItemReferenceTime(item, options = {}) {
-    if (item != null && typeof item === "object") {
+    if (item !== null && item !== undefined && typeof item === "object") {
         const at = resolveAt(item, options);
         if (at !== undefined) {return at;}
         const start = resolveStart(item, options);
@@ -537,7 +563,7 @@ function getItemReferenceTime(item, options = {}) {
  * Converte un valore o un oggetto in una rappresentazione canonica di time point.
  */
 export function normalizeTimePoint(item, options = {}) {
-    if (item == null) {
+    if (item === null || item === undefined) {
         throw new TypeError("normalizeTimePoint(item) expects a value");
     }
 
@@ -554,54 +580,79 @@ export function normalizeTimePoint(item, options = {}) {
     return { ...cloneItem(item), at };
 }
 
+function applyAtToStart(values, at) {
+    if (values.start === undefined && at !== undefined) {
+        values.start = at;
+    }
+}
+
+function applyDurationToEnd(values) {
+    if (values.end === undefined && values.duration !== undefined && values.start !== undefined) {
+        values.end = values.start + values.duration;
+    }
+}
+
+function applyDurationToStart(values) {
+    if (values.start === undefined && values.end !== undefined && values.duration !== undefined) {
+        values.start = values.end - values.duration;
+    }
+}
+
+function applyStartEndToDuration(values) {
+    if (values.start !== undefined && values.end !== undefined && values.duration === undefined) {
+        values.duration = values.end - values.start;
+    }
+}
+
+function applyPointLikeRange(values, at, options) {
+    if (values.start === undefined && values.end === undefined && options.allowPointLikeRange && at !== undefined) {
+        values.start = at;
+        values.end = at;
+        values.duration = 0;
+    }
+}
+
+function resolveRangeValues(at, start, end, duration, options) {
+    const values = { start, end, duration };
+    applyAtToStart(values, at);
+    applyDurationToEnd(values);
+    applyDurationToStart(values);
+    applyStartEndToDuration(values);
+    applyPointLikeRange(values, at, options);
+    return values;
+}
+
 /**
  * Ricostruisce start, end e duration coerenti a partire dai dati disponibili.
  */
 export function coerceStartEndDuration(item, options = {}) {
-    if (item == null || typeof item !== "object" || Array.isArray(item)) {
+    if (item === null || item === undefined || typeof item !== "object" || Array.isArray(item)) {
         throw new TypeError("coerceStartEndDuration(item) expects an object");
     }
 
     const at = resolveAt(item, options);
-    let start = resolveStart(item, options);
-    let end = resolveEnd(item, options);
-    let duration = resolveDuration(item, options);
+    const start = resolveStart(item, options);
+    const end = resolveEnd(item, options);
+    const duration = resolveDuration(item, options);
 
-    if (start === undefined && at !== undefined) {
-        start = at;
-    }
-    if (end === undefined && duration !== undefined && start !== undefined) {
-        end = start + duration;
-    }
-    if (start === undefined && end !== undefined && duration !== undefined) {
-        start = end - duration;
-    }
-    if (start !== undefined && end !== undefined && duration === undefined) {
-        duration = end - start;
-    }
+    const result = resolveRangeValues(at, start, end, duration, options);
 
-    if (start === undefined && end === undefined && options.allowPointLikeRange && at !== undefined) {
-        start = at;
-        end = at;
-        duration = 0;
-    }
-
-    if (start === undefined || end === undefined) {
+    if (result.start === undefined || result.end === undefined) {
         throw new TypeError("Timed range requires resolvable start/end or start/duration values");
     }
 
-    if (end < start) {
-        throw new RangeError(`Timed range end (${end}) cannot be before start (${start})`);
+    if (result.end < result.start) {
+        throw new RangeError(`Timed range end (${result.end}) cannot be before start (${result.start})`);
     }
 
-    return { start, end, duration: duration ?? end - start };
+    return { start: result.start, end: result.end, duration: result.duration ?? result.end - result.start };
 }
 
 /**
  * Converte un input in una rappresentazione canonica di intervallo temporale.
  */
 export function normalizeTimeRange(item, options = {}) {
-    if (item == null || typeof item !== "object" || Array.isArray(item)) {
+    if (item === null || item === undefined || typeof item !== "object" || Array.isArray(item)) {
         const point = normalizeTimeValue(item, options);
         return { start: point, end: point, duration: 0 };
     }
@@ -964,7 +1015,7 @@ export function scaleTime(value, factor, options = {}) {
  * Prepara un item temporale e delega a un mapper la sua trasformazione.
  */
 function mapTimedItem(item, mapper, options = {}) {
-    if (item == null || typeof item !== "object" || Array.isArray(item) || item instanceof Date) {
+    if (item === null || item === undefined || typeof item !== "object" || Array.isArray(item) || item instanceof Date) {
         return mapper({ at: normalizeTimeValue(item, options) });
     }
 
@@ -1128,6 +1179,38 @@ export function mergeOverlappingRanges(items, options = {}) {
     , options);
 }
 
+function getDefaultTrackKey(item, normalized, options) {
+    const track = resolveTrack(item, options);
+    if (track !== undefined && track !== null) { return track; }
+    if (normalized.track !== undefined && normalized.track !== null) { return normalized.track; }
+    return null;
+}
+
+function getItemType(item) {
+    if (!item) { return null; }
+    if (item.type !== undefined && item.type !== null) { return item.type; }
+    if (item.kind !== undefined && item.kind !== null) { return item.kind; }
+    return null;
+}
+
+function buildDefaultDedupeKey(item, normalized, options) {
+    return JSON.stringify({
+        track: getDefaultTrackKey(item, normalized, options),
+        at: normalized.at ?? null,
+        start: normalized.start ?? null,
+        end: normalized.end ?? null,
+        type: getItemType(item),
+        label: (item && item.label) ? item.label : null
+    });
+}
+
+function generateDedupeKey(item, normalized, options) {
+    if (options.keySelector) {
+        return options.keySelector(item, normalized);
+    }
+    return buildDefaultDedupeKey(item, normalized, options);
+}
+
 /**
  * Rimuove duplicati temporali usando una chiave derivata o custom.
  */
@@ -1142,16 +1225,7 @@ export function dedupeTimedItems(items, options = {}) {
                 return normalizeTimePoint(item, options);
             }
         })();
-        const key = options.keySelector
-            ? options.keySelector(item, normalized)
-            : JSON.stringify({
-                track: resolveTrack(item, options) ?? normalized.track ?? null,
-                at: normalized.at ?? null,
-                start: normalized.start ?? null,
-                end: normalized.end ?? null,
-                type: item?.type ?? item?.kind ?? null,
-                label: item?.label ?? null
-            });
+        const key = generateDedupeKey(item, normalized, options);
         if (!seen.has(key)) {
             seen.add(key);
             result.push(item);
@@ -1419,38 +1493,48 @@ export function computeLatency(startEvent, endEvent, options = {}) {
     return endTime - startTime;
 }
 
+function processEventForPairs(event, options, keysAndValues, pending, pairs) {
+    const { typeKey, correlationKey, startValues, endValues } = keysAndValues;
+    const phase = event?.[typeKey];
+    const correlationId = event?.[correlationKey] ?? "__default__";
+
+    if (startValues.has(phase)) {
+        if (!pending.has(correlationId)) {pending.set(correlationId, []);}
+        pending.get(correlationId).push(event);
+        return;
+    }
+
+    if (endValues.has(phase) && pending.has(correlationId) && pending.get(correlationId).length > 0) {
+        const startEvent = pending.get(correlationId).shift();
+        const start = getItemReferenceTime(startEvent, options);
+        const end = getItemReferenceTime(event, options);
+        pairs.push({
+            correlationId,
+            start,
+            end,
+            duration: end - start,
+            startEvent,
+            endEvent: event
+        });
+    }
+}
+
 /**
  * Abbina eventi start end correlati e ne ricava intervalli con durata.
  */
 export function pairStartEndEvents(events, options = {}) {
-    const typeKey = options.typeKey ?? "phase";
-    const startValues = new Set(ensureArray(options.startValues ?? ["start", "begin", "open"]));
-    const endValues = new Set(ensureArray(options.endValues ?? ["end", "finish", "close"]));
-    const correlationKey = options.correlationKey ?? "id";
+    const keysAndValues = {
+        typeKey: options.typeKey ?? "phase",
+        correlationKey: options.correlationKey ?? "id",
+        startValues: new Set(ensureArray(options.startValues ?? ["start", "begin", "open"])),
+        endValues: new Set(ensureArray(options.endValues ?? ["end", "finish", "close"]))
+    };
+    
     const pending = new Map();
     const pairs = [];
 
     for (const event of sortByTime(events, options)) {
-        const phase = event?.[typeKey];
-        const correlationId = event?.[correlationKey] ?? "__default__";
-        if (startValues.has(phase)) {
-            if (!pending.has(correlationId)) {pending.set(correlationId, []);}
-            pending.get(correlationId).push(event);
-            continue;
-        }
-        if (endValues.has(phase) && pending.has(correlationId) && pending.get(correlationId).length > 0) {
-            const startEvent = pending.get(correlationId).shift();
-            const start = getItemReferenceTime(startEvent, options);
-            const end = getItemReferenceTime(event, options);
-            pairs.push({
-                correlationId,
-                start,
-                end,
-                duration: end - start,
-                startEvent,
-                endEvent: event
-            });
-        }
+        processEventForPairs(event, options, keysAndValues, pending, pairs);
     }
 
     return pairs;
@@ -1571,21 +1655,11 @@ export function buildTimeMap(controlPoints, options = {}) {
     return { points, offset, scale };
 }
 
-/**
- * Mappa un tempo da una timeline sorgente a una timeline target.
- */
-export function mapTimeBetweenTimelines(value, mapping, options = {}) {
-    const numericValue = normalizeTimeValue(value, options);
-    const timeMap = Array.isArray(mapping) ? buildTimeMap(mapping, options) : mapping;
-    const points = ensureArray(timeMap?.points);
+function resolveTimeMap(mapping, options) {
+    return Array.isArray(mapping) ? buildTimeMap(mapping, options) : mapping;
+}
 
-    if (points.length === 0) {
-        return numericValue;
-    }
-    if (points.length === 1) {
-        return numericValue + (timeMap.offset ?? (points[0].target - points[0].source));
-    }
-
+function mapTimeBetweenPoints(numericValue, points) {
     for (let index = 0; index < points.length - 1; index += 1) {
         const current = points[index];
         const next = points[index + 1];
@@ -1596,12 +1670,38 @@ export function mapTimeBetweenTimelines(value, mapping, options = {}) {
             return current.target + ((next.target - current.target) * ratio);
         }
     }
+    return undefined;
+}
 
+function extrapolateTime(numericValue, timeMap, points, options) {
     if (options.extrapolate === false) {
         return numericValue < points[0].source ? points[0].target : points.at(-1).target;
     }
 
     return (timeMap.scale ?? 1) * numericValue + (timeMap.offset ?? 0);
+}
+
+/**
+ * Mappa un tempo da una timeline sorgente a una timeline target.
+ */
+export function mapTimeBetweenTimelines(value, mapping, options = {}) {
+    const numericValue = normalizeTimeValue(value, options);
+    const timeMap = resolveTimeMap(mapping, options);
+    const points = ensureArray(timeMap?.points);
+
+    if (points.length === 0) {
+        return numericValue;
+    }
+    if (points.length === 1) {
+        return numericValue + (timeMap.offset ?? (points[0].target - points[0].source));
+    }
+
+    const mappedValue = mapTimeBetweenPoints(numericValue, points);
+    if (mappedValue !== undefined) {
+        return mappedValue;
+    }
+
+    return extrapolateTime(numericValue, timeMap, points, options);
 }
 
 /**
